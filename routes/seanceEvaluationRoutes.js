@@ -1,33 +1,14 @@
 const express = require("express");
 const router = express.Router();
+const { isAdmin, isAuthenticated, authMiddleware, requireRole } = require("../middleware/authMiddleware");
 const seanceEvaluationController = require("../controllers/seanceEvaluationController");
 
-// Récupérer les séances de la semaine active pour un chef de classe
-router.get(
-    "/semaine/:id_etudiant",
-    seanceEvaluationController.checkIsChef,
-    seanceEvaluationController.getSeancesOfWeek
-);
+// Réservé aux étudiants connectés ; checkIsChef vérifie ensuite qu'ils sont chefs de classe
+router.use(authMiddleware, requireRole("etudiant"));
 
-// Soumettre une évaluation de séance
-router.post(
-    "/evaluer",
-    seanceEvaluationController.checkIsChef,
-    seanceEvaluationController.submitEvaluation
-);
-
-// Récupérer les statistiques
-router.get(
-    "/stats/:id_etudiant",
-    seanceEvaluationController.checkIsChef,
-    seanceEvaluationController.getStatistics
-);
-
-// Récupérer l'historique des évaluations
-router.get(
-    "/history/:id_etudiant",
-    seanceEvaluationController.checkIsChef,
-    seanceEvaluationController.getEvaluationHistory
-);
+router.get("/semaine/:id_etudiant", seanceEvaluationController.checkIsChef, seanceEvaluationController.getSeancesOfWeek);
+router.post("/evaluer", seanceEvaluationController.checkIsChef, seanceEvaluationController.submitEvaluation);
+router.get("/stats/:id_etudiant", seanceEvaluationController.checkIsChef, seanceEvaluationController.getStatistics);
+router.get("/history/:id_etudiant", seanceEvaluationController.checkIsChef, seanceEvaluationController.getEvaluationHistory);
 
 module.exports = router;

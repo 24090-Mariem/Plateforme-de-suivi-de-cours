@@ -91,10 +91,10 @@ function renderStudents(students) {
     students.forEach(s => {
         const row = document.createElement("tr");
         row.innerHTML = `
-            <td style="font-weight: 600; color: #1e293b; width: 120px;">${s.matricule}</td>
-            <td>${s.nom}</td>
+            <td style="font-weight: 600; color: #1e293b; width: 120px;">${escapeHtml(s.matricule)}</td>
+            <td>${escapeHtml(s.nom)}</td>
             <td><div style="display:flex; flex-wrap:wrap; gap:4px;">${formatGroups(s.groupe)}</div></td>
-            <td style="width: 80px;"><span style="background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 500;">${s.niveau}</span></td>
+            <td style="width: 80px;"><span style="background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 500;">${escapeHtml(s.niveau)}</span></td>
             <td style="width: 140px; display: flex; gap: 8px;">
                 <button class="btn-primary" style="padding: 6px 12px; font-size: 0.7rem; min-width: unset; background: #3b82f6;" onclick="editStudent(${s.id_etudiant})">
                     Modifier

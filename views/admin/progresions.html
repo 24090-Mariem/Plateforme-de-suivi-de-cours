@@ -331,8 +331,8 @@ function renderTable(rows) {
 
 	body.innerHTML = rows.map((r) => `
 		<tr>
-			<td><strong>${r.nom_matiere || '-'}</strong><br><span class="txt-note">${r.code_matiere || ''}</span></td>
-			<td>${r.nom_groupe || '-'}</td>
+			<td><strong>${escapeHtml(r.nom_matiere || '-')}</strong><br><span class="txt-note">${escapeHtml(r.code_matiere || '')}</span></td>
+			<td>${escapeHtml(r.nom_groupe || '-')}</td>
 			<td>${createProgressCell(r.total_CM, r.realise_CM)}</td>
 			<td>${createProgressCell(r.total_TD, r.realise_TD)}</td>
 			<td>${createProgressCell(r.total_TP, r.realise_TP)}</td>

@@ -42,7 +42,7 @@ function renderPeriodes(periodes) {
         const start = p.heure_debut ? p.heure_debut.substring(0, 5) : "";
         const end = p.heure_fin ? p.heure_fin.substring(0, 5) : "";
         tr.innerHTML = `
-            <td><strong style="color: var(--primary);">${p.nom}</strong></td>
+            <td><strong style="color: var(--primary);">${escapeHtml(p.nom)}</strong></td>
             <td>${start}</td>
             <td>${end}</td>
             <td style="display: flex; gap: 8px; justify-content: flex-end;">

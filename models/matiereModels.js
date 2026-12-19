@@ -1,32 +1,32 @@
 const db = require("../config/db");
+const { AppError } = require("../utils/errors");
 
 const Matiere = {
     create: async (data) => {
         const { code_matiere, nom_matiere, credit, total_CM, total_TD, total_TP, groupe } = data;
         if (!code_matiere || !nom_matiere || !credit || !groupe) {
-            throw new Error("code_matiere, nom_matiere, credit et groupe sont obligatoires");
+            throw new AppError("Code, nom, crédit et groupe sont obligatoires.");
         }
 
-        const [matieres] = await db.query(`SELECT id FROM matiere WHERE code = ?`, [code_matiere]);
-        let matiereId;
+        // La matière est créée si son code n'existe pas encore, puis rattachée au groupe
+        return db.withTransaction(async (conn) => {
+            const [matieres] = await conn.query("SELECT id FROM matiere WHERE code = ? FOR UPDATE", [code_matiere]);
+            let matiereId;
 
-        if (matieres.length === 0) {
-            const [result] = await db.query(
-                `INSERT INTO matiere (code, nom) VALUES (?, ?)`,
-                [code_matiere, nom_matiere]
-            );
-            matiereId = result.insertId;
-        } else {
-            matiereId = matieres[0].id;
-        }
+            if (matieres.length === 0) {
+                const [result] = await conn.query("INSERT INTO matiere (code, nom) VALUES (?, ?)", [code_matiere, nom_matiere]);
+                matiereId = result.insertId;
+            } else {
+                matiereId = matieres[0].id;
+            }
 
-        const sql = `
-            INSERT INTO matiere_groupe
-            (matiere_id, groupe, credit, total_CM, total_TD, total_TP, realise_CM, realise_TD, realise_TP)
-            VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0)
-        `;
-        const [result] = await db.query(sql, [matiereId, groupe, credit, total_CM || 0, total_TD || 0, total_TP || 0]);
-        return result;
+            const [result] = await conn.query(`
+                INSERT INTO matiere_groupe
+                (matiere_id, groupe, credit, total_CM, total_TD, total_TP, realise_CM, realise_TD, realise_TP)
+                VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0)`,
+                [matiereId, groupe, credit, total_CM || 0, total_TD || 0, total_TP || 0]);
+            return result;
+        });
     },
 
     getAll: async () => {
@@ -55,10 +55,13 @@ const Matiere = {
         return result;
     },
 
+    // Supprime la matière du groupe et ses affectations aux professeurs
     delete: async (id) => {
-        const sql = `DELETE FROM matiere_groupe WHERE id = ?`;
-        const [result] = await db.query(sql, [id]);
-        return result;
+        return db.withTransaction(async (conn) => {
+            await conn.query("DELETE FROM professeur_matiere WHERE id_matiere = ?", [id]);
+            const [result] = await conn.query("DELETE FROM matiere_groupe WHERE id = ?", [id]);
+            return result;
+        });
     }
 };
 

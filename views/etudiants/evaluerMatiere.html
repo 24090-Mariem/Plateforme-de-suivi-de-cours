@@ -238,19 +238,19 @@
             </div>
             <nav class="sidebar-nav" id="sidebarNav">
                 <a href="student_dashboard.html" class="nav-item">
-                    <span class="icon">🏠</span>
+                    <span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
                     Accueil
                 </a>
                 <a href="emploi.html" class="nav-item">
-                    <span class="icon">📅</span>
+                    <span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></span>
                     Mes emploi
                 </a>
                 <a href="evaluation.html" class="nav-item">
-                    <span class="icon">📈</span>
+                    <span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
                     Progression
                 </a>
                 <a href="evaluerMatiere.html" class="nav-item active" id="evaluerMatiereLink" style="display:none;">
-                    <span class="icon">✅</span>
+                    <span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
                     Evalier matier
                 </a>
             </nav>
@@ -314,27 +314,27 @@
 
             if (user.role === 'administrateur') {
                 nav.innerHTML = `
-                    <a href="../admin/admin.html" class="nav-item"><span class="icon">🏠</span>Accueil</a>
-                    <a href="../admin/gestionEmploi.html" class="nav-item"><span class="icon">📚</span>Emploi du temps</a>
-                    <a href="evaluation.html" class="nav-item"><span class="icon">📈</span>Progression</a>
+                    <a href="../admin/admin.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Accueil</a>
+                    <a href="../admin/gestionEmploi.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg></span>Emploi du temps</a>
+                    <a href="evaluation.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>Progression</a>
                 `;
                 return;
             }
 
             if (user.role === 'professeur') {
                 nav.innerHTML = `
-                    <a href="../profs/prof_dashboard.html" class="nav-item"><span class="icon">🏠</span>Accueil</a>
-                    <a href="../profs/emploi.html" class="nav-item"><span class="icon">📅</span>Mon emploi</a>
-                    <a href="evaluation.html" class="nav-item"><span class="icon">📈</span>Progression</a>
+                    <a href="../profs/prof_dashboard.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Accueil</a>
+                    <a href="../profs/emploi.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></span>Mon emploi</a>
+                    <a href="evaluation.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>Progression</a>
                 `;
                 return;
             }
 
             nav.innerHTML = `
-                <a href="student_dashboard.html" class="nav-item"><span class="icon">🏠</span>Accueil</a>
-                <a href="emploi.html" class="nav-item"><span class="icon">📅</span>Mes emploi</a>
-                <a href="evaluation.html" class="nav-item"><span class="icon">📈</span>Progression</a>
-                <a href="evaluerMatiere.html" class="nav-item active" id="evaluerMatiereLink" style="display:none;"><span class="icon">✅</span>Evalier matier</a>
+                <a href="student_dashboard.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Accueil</a>
+                <a href="emploi.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></span>Mes emploi</a>
+                <a href="evaluation.html" class="nav-item"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>Progression</a>
+                <a href="evaluerMatiere.html" class="nav-item active" id="evaluerMatiereLink" style="display:none;"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>Evalier matier</a>
             `;
         }
 
@@ -421,7 +421,7 @@
                 
                 let statusHTML = '';
                 if (seance.status) {
-                    const statusText = seance.status === 'effectuee' ? '✅ Effectuée' : '❌ Ratée';
+                    const statusText = seance.status === 'effectuee' ? '<svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> Effectuée' : '<svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg> Ratée';
                     const statusClass = seance.status === 'effectuee' ? 'status-effectuee' : 'status-ratee';
                     const evaluationDate = seance.date_evaluation ? new Date(seance.date_evaluation).toLocaleString('fr-FR', { 
                         day: '2-digit', 
@@ -442,21 +442,21 @@
                     <div class="seance-header">
                         <div>
                             <div class="seance-title">${escapeHtml(seance.nom_matiere || seance.code_matiere)}</div>
-                            <span class="seance-badge ${badgeClass}">${seance.type_seance}</span>
+                            <span class="seance-badge ${badgeClass}">${escapeHtml(seance.type_seance)}</span>
                         </div>
                     </div>
                     
                     <div class="seance-info">
                         <div class="info-line">
-                            <span class="icon">📅</span>
-                            <span>${seance.jour} • ${seance.heure_debut?.substring(0,5)} - ${seance.heure_fin?.substring(0,5)}</span>
+                            <span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></span>
+                            <span>${escapeHtml(seance.jour)} • ${seance.heure_debut?.substring(0,5)} - ${seance.heure_fin?.substring(0,5)}</span>
                         </div>
                         <div class="info-line">
-                            <span class="icon">👨‍🏫</span>
+                            <span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg></span>
                             <span>${escapeHtml(seance.nom_professeur || 'N/A')}</span>
                         </div>
                         <div class="info-line">
-                            <span class="icon">🚪</span>
+                            <span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg></span>
                             <span>Salle ${escapeHtml(seance.nom_salle || 'N/A')}</span>
                         </div>
                     </div>
@@ -464,10 +464,10 @@
                     ${!seance.status ? `
                         <div class="btn-group">
                             <button class="btn-done" onclick="evaluateSeance(${seance.id_seance}, 'effectuee')">
-                                ✓ Effectuée
+                                <svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Effectuée
                             </button>
                             <button class="btn-missed" onclick="evaluateSeance(${seance.id_seance}, 'ratee')">
-                                ✗ Ratée
+                                <svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg> Ratée
                             </button>
                         </div>
                     ` : statusHTML}

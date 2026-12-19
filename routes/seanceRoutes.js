@@ -1,14 +1,12 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const seanceController = require('../controllers/seanceController');
+const { isAdmin, isAuthenticated, authMiddleware, requireRole } = require("../middleware/authMiddleware");
+const seanceController = require("../controllers/seanceController");
 
-// Charger les données du formulaire
-router.get('/seance-data', seanceController.getSeanceData);
+router.use(isAdmin);
 
-// Ajouter une séance
-router.post('/seance', seanceController.addSeance);
-
-// Mettre à jour une séance
-router.put('/seance/:id', seanceController.updateSeance);
+router.get("/seance-data", seanceController.getSeanceData);
+router.post("/seance", seanceController.addSeance);
+router.put("/seance/:id", seanceController.updateSeance);
 
 module.exports = router;

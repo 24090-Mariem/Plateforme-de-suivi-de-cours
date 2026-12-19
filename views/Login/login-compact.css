@@ -342,3 +342,21 @@ body {
     font-size: 16px;
   }
 }
+
+/* ── Icônes SVG (remplacent les emojis) ───────────────────────────────── */
+.ico { width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; }
+.card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: var(--primary-light, rgba(13, 148, 136, 0.1));
+    color: var(--primary, #0d9488);
+    font-size: 30px !important;
+    margin-left: auto;
+    margin-right: auto;
+}
+.card-icon .ico { stroke-width: 1.75; }
+.success-message .icon { display: inline-flex; color: #16a34a; }

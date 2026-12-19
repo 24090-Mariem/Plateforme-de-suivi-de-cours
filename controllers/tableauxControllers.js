@@ -1,61 +1,62 @@
 const EmploiSeance = require("../models/tableauxModels");
+const SeanceService = require("../services/seanceService");
 const ApiResponse = require("../middleware/responseHandler");
 
-// Ajouter une séance par noms
+// Page Séances : le formulaire envoie des noms (groupe, professeur, matière, salle)
+async function readByNames(body) {
+    const { nom_groupe, nom_professeur, nom_matiere, nom_salle, id_periode, jour, id_semaine, type_seance } = body || {};
+    if (!nom_groupe || !nom_professeur || !nom_matiere || !nom_salle || !id_periode || !jour || !id_semaine || !type_seance) {
+        return null;
+    }
+    const ids = await SeanceService.resolveNames({ nom_groupe, nom_professeur, nom_matiere, nom_salle });
+    return { ...ids, id_periode, jour, id_semaine, type_seance };
+}
+
+// Ajouter une séance
 exports.addSeance = async (req, res) => {
     try {
-        const { nom_groupe, nom_professeur, nom_matiere, nom_salle, id_periode, jour, id_semaine, type_seance } = req.body;
-        console.log(`[BACKEND] Tentative d'ajout séance - Groupe: ${nom_groupe}, Matière: ${nom_matiere}, Jour: ${jour}, Période: ${id_periode}, Semaine: ${id_semaine}, Type: ${type_seance}`);
+        const seance = await readByNames(req.body);
+        if (!seance) return ApiResponse.error(res, "Veuillez remplir tous les champs.", 400);
 
-        if (!nom_groupe || !nom_professeur || !nom_matiere || !nom_salle || !id_periode || !jour || !id_semaine || !type_seance) {
-            console.warn("[BACKEND] Champs manquants dans la requête:", req.body);
-            return ApiResponse.error(res, "Veuillez remplir tous les champs.", 400);
-        }
-
-        await EmploiSeance.createByNames({ nom_groupe, nom_professeur, nom_matiere, nom_salle, id_periode, jour, id_semaine, type_seance });
-        ApiResponse.success(res, null, "Séance ajoutée avec succès !", 201);
+        const id = await SeanceService.create(seance);
+        ApiResponse.success(res, { id_seance: id }, "Séance ajoutée avec succès !", 201);
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de l'ajout: " + err.message);
+        ApiResponse.fromError(res, err, "Erreur lors de l'ajout de la séance");
     }
 };
 
-// Récupérer toutes les séances avec noms
+// Récupérer les séances (filtre facultatif par semaine)
 exports.getSeances = async (req, res) => {
     try {
-        const { id_semaine } = req.query;
-        const rows = await EmploiSeance.getAllWithNames(id_semaine);
+        const rows = await EmploiSeance.getAllWithNames(req.query.id_semaine);
         ApiResponse.success(res, Array.isArray(rows) ? rows : []);
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de la récupération");
+        ApiResponse.fromError(res, err, "Erreur lors de la récupération des séances");
     }
 };
 
 // Supprimer une séance
 exports.deleteSeance = async (req, res) => {
     try {
-        const { id } = req.params;
-        const result = await EmploiSeance.delete(id);
-        if (result && result.affectedRows === 0) {
+        const result = await EmploiSeance.delete(req.params.id);
+        if (result.affectedRows === 0) {
             return ApiResponse.error(res, "Séance non trouvée.", 404);
         }
         ApiResponse.success(res, null, "Séance supprimée avec succès !");
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur suppression");
+        ApiResponse.fromError(res, err, "Erreur lors de la suppression de la séance");
     }
 };
 
-// Mettre à jour une séance par noms
+// Modifier une séance
 exports.updateSeance = async (req, res) => {
     try {
-        const { id } = req.params;
-        const data = req.body;
-        await EmploiSeance.updateByNames(id, data);
+        const seance = await readByNames(req.body);
+        if (!seance) return ApiResponse.error(res, "Veuillez remplir tous les champs.", 400);
+
+        await SeanceService.update(req.params.id, seance);
         ApiResponse.success(res, null, "Séance mise à jour avec succès !");
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur mise à jour");
+        ApiResponse.fromError(res, err, "Erreur lors de la mise à jour de la séance");
     }
 };

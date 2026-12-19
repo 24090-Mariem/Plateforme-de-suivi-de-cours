@@ -3,16 +3,16 @@ const ProgressionModel = require('../models/progressionModel');
 
 exports.getDashboard = async (req, res) => {
     try {
-        const role = req.query.role;
-        const idUser = Number(req.query.id_user);
+        // Rôle et identifiant viennent du token, pas de l'URL (les paramètres role/id_user sont ignorés)
+        const role = req.user.role;
+        const idUser = Number(req.user.id);
         const idGroupe = req.query.id_groupe ? Number(req.query.id_groupe) : null;
 
-        if (!role || Number.isNaN(idUser)) {
-            return ApiResponse.error(res, 'Parametres requis: role, id_user', 400);
+        if (!['administrateur', 'professeur', 'etudiant'].includes(role) || Number.isNaN(idUser)) {
+            return ApiResponse.error(res, 'Accès refusé', 403);
         }
-
-        if (!['administrateur', 'professeur', 'etudiant'].includes(role)) {
-            return ApiResponse.error(res, 'Role invalide', 400);
+        if (req.query.id_groupe && Number.isNaN(idGroupe)) {
+            return ApiResponse.error(res, 'Groupe invalide', 400);
         }
 
         const groups = await ProgressionModel.getAccessibleGroups(role, idUser);
@@ -72,6 +72,6 @@ exports.getDashboard = async (req, res) => {
         });
     } catch (error) {
         console.error('Erreur getDashboard progression:', error);
-        return ApiResponse.error(res, error.message || 'Erreur serveur', 500);
+        return ApiResponse.error(res, 'Erreur serveur', 500);
     }
 };

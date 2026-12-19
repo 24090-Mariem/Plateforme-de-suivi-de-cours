@@ -1,94 +1,79 @@
-// backend/models/groupModels.js
 const db = require("../config/db");
+const { AppError } = require("../utils/errors");
 
 const Group = {
-    // Ajouter un groupe
-    create: async (data) => {
-        const sql = "INSERT INTO groupe (nom, id_chef) VALUES (?, ?)";
-        const [result] = await db.query(sql, [data.nom, data.id_chef || null]);
-        return result;
+    // Créer ou modifier un groupe et, si la liste est fournie, remplacer ses membres (transaction)
+    save: async (id, { nom, id_chef, etudiants }) => {
+        return db.withTransaction(async (conn) => {
+            let groupId = id;
+
+            if (id) {
+                const [result] = await conn.query(
+                    "UPDATE groupe SET nom = ?, id_chef = ? WHERE id_groupe = ?", [nom, id_chef, id]);
+                if (result.affectedRows === 0) throw new AppError("Groupe introuvable.", 404);
+            } else {
+                const [result] = await conn.query("INSERT INTO groupe (nom, id_chef) VALUES (?, ?)", [nom, id_chef]);
+                groupId = result.insertId;
+            }
+
+            // etudiants === null : membres inchangés ; [] : groupe vidé
+            if (etudiants !== null) {
+                if (etudiants.length) {
+                    await conn.query(
+                        "DELETE FROM etudiant_groupe WHERE id_groupe = ? AND id_etudiant NOT IN (?)", [groupId, etudiants]);
+                    await conn.query(
+                        "INSERT IGNORE INTO etudiant_groupe (id_etudiant, id_groupe) VALUES ?",
+                        [etudiants.map(idEtudiant => [idEtudiant, groupId])]);
+                } else {
+                    await conn.query("DELETE FROM etudiant_groupe WHERE id_groupe = ?", [groupId]);
+                }
+            }
+
+            return groupId;
+        });
     },
 
-    // Mettre à jour un groupe
-    update: async (id, data) => {
-        const sql = "UPDATE groupe SET nom = ?, id_chef = ? WHERE id_groupe = ?";
-        const [result] = await db.query(sql, [data.nom, data.id_chef || null, id]);
-        return result;
-    },
-
-    // Supprimer un groupe
+    // Supprimer un groupe : refusé s'il a encore des séances ; ses inscriptions sont retirées
     delete: async (id) => {
-        const sql = "DELETE FROM groupe WHERE id_groupe = ?";
-        const [result] = await db.query(sql, [id]);
-        return result;
+        return db.withTransaction(async (conn) => {
+            const [[{ n }]] = await conn.query("SELECT COUNT(*) AS n FROM emploi_seance WHERE id_groupe = ?", [id]);
+            if (Number(n) > 0) {
+                throw new AppError(`Suppression impossible : ce groupe a encore ${n} séance(s) dans l'emploi du temps.`, 409);
+            }
+            await conn.query("DELETE FROM etudiant_groupe WHERE id_groupe = ?", [id]);
+            const [result] = await conn.query("DELETE FROM groupe WHERE id_groupe = ?", [id]);
+            return result;
+        });
     },
 
-    // Récupérer tous les groupes
     getAll: async () => {
-        const sql = "SELECT * FROM groupe";
-        const [rows] = await db.query(sql);
+        const [rows] = await db.query("SELECT id_groupe, nom, id_chef FROM groupe ORDER BY nom");
         return rows;
     },
 
-    // Ajouter / modifier des étudiants dans un groupe
-    addStudentsToGroup: async (id_groupe, etudiants) => {
-        if (!etudiants || etudiants.length === 0) return;
-
-        // Supprimer les étudiants retirés
-        await db.query(
-            "DELETE FROM etudiant_groupe WHERE id_groupe = ? AND id_etudiant NOT IN (?)",
-            [id_groupe, etudiants.length ? etudiants : [0]] // éviter liste vide
-        );
-
-        // Ajouter ou mettre à jour les étudiants
-        const sql = `
-            INSERT INTO etudiant_groupe (id_etudiant, id_groupe)
-            VALUES ?
-            ON DUPLICATE KEY UPDATE id_groupe = VALUES(id_groupe)
-        `;
-        const values = etudiants.map(id_etudiant => [id_etudiant, id_groupe]);
-        if (values.length > 0) await db.query(sql, [values]);
+    // Identifiants, parmi ceux donnés, qui n'existent pas
+    findMissingStudents: async (ids) => {
+        if (!ids.length) return [];
+        const [rows] = await db.query("SELECT id_etudiant FROM etudiant WHERE id_etudiant IN (?)", [ids]);
+        const found = new Set(rows.map(r => Number(r.id_etudiant)));
+        return ids.filter(id => !found.has(id));
     },
 
-    // Récupérer tous les étudiants
-    getAllStudents: async () => {
-        const sql = `
-            SELECT e.id_etudiant, e.nom, e.matricule, eg.id_groupe
-            FROM etudiant e
-            LEFT JOIN etudiant_groupe eg ON e.id_etudiant = eg.id_etudiant
-        `;
-        const [rows] = await db.query(sql);
-        return rows;
-    },
-
-    // Récupérer uniquement les étudiants sans groupe
     getStudentsWithoutGroup: async () => {
-        const sql = `
+        const [rows] = await db.query(`
             SELECT e.id_etudiant, e.nom, e.matricule
             FROM etudiant e
             LEFT JOIN etudiant_groupe eg ON e.id_etudiant = eg.id_etudiant
-            WHERE eg.id_groupe IS NULL
-        `;
-        const [rows] = await db.query(sql);
+            WHERE eg.id_groupe IS NULL`);
         return rows;
     },
 
-    // Récupérer uniquement les étudiants déjà affectés à un groupe
     getStudentsWithGroup: async () => {
-        const sql = `
+        const [rows] = await db.query(`
             SELECT e.id_etudiant, e.nom, e.matricule, eg.id_groupe
             FROM etudiant e
-            INNER JOIN etudiant_groupe eg ON e.id_etudiant = eg.id_etudiant
-        `;
-        const [rows] = await db.query(sql);
+            INNER JOIN etudiant_groupe eg ON e.id_etudiant = eg.id_etudiant`);
         return rows;
-    },
-
-    // Vérifier si un étudiant existe
-    studentExists: async (id_etudiant) => {
-        const sql = "SELECT COUNT(*) AS count FROM etudiant WHERE id_etudiant = ?";
-        const [rows] = await db.query(sql, [id_etudiant]);
-        return rows[0].count > 0;
     }
 };
 

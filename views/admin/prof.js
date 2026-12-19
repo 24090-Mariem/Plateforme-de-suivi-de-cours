@@ -19,10 +19,10 @@ async function loadMatieres() {
         allMatieres.forEach(m => {
             const label = document.createElement("label");
             label.className = "matiere-item";
-            label.dataset.name = `${m.nom_matiere} ${m.code_matiere}`.toLowerCase();
+            label.dataset.name = `${escapeHtml(m.nom_matiere)} ${escapeHtml(m.code_matiere)}`.toLowerCase();
             label.innerHTML = `
                 <input type="checkbox" name="matieres" value="${m.id}">
-                <span>${m.nom_matiere} (${m.code_matiere})</span>
+                <span>${escapeHtml(m.nom_matiere)} (${escapeHtml(m.code_matiere)})</span>
             `;
             container.appendChild(label);
         });
@@ -35,7 +35,7 @@ async function loadMatieres() {
    Récupérer matières sélectionnées
 ========================= */
 function getSelectedMatieres() {
-    // ⚡ Retourne les IDs (entiers) pour le backend
+    // Retourne les IDs (entiers) pour le backend
     return Array.from(document.querySelectorAll('input[name="matieres"]:checked'))
         .map(cb => parseInt(cb.value))
         .filter(id => !isNaN(id));
@@ -65,9 +65,9 @@ function renderTeachers(teachers) {
         const row = document.createElement("tr");
         row.innerHTML = `
             <td>${p.id_professeur}</td>
-            <td>${p.nom}</td>
-            <td>${p.email}</td>
-            <td>${p.matieres || "-"}</td>
+            <td>${escapeHtml(p.nom)}</td>
+            <td>${escapeHtml(p.email)}</td>
+            <td>${escapeHtml(p.matieres || "-")}</td>
             <td style="display: flex; gap: 8px;">
                 <button class="btn-primary" onclick="editTeacher(${p.id_professeur})">Modifier</button>
                 <button class="btn-danger" onclick="deleteTeacher(${p.id_professeur})">Supprimer</button>
@@ -85,7 +85,7 @@ async function saveTeacher() {
         nom: document.getElementById("nom").value.trim(),
         email: document.getElementById("email").value.trim(),
         mot_de_passe: document.getElementById("mot_de_passe").value.trim(),
-        matieres: getSelectedMatieres() // ⚡ IDs et non codes
+        matieres: getSelectedMatieres() // IDs et non codes
     };
 
     try {
@@ -124,7 +124,7 @@ function editTeacher(id) {
     document.querySelectorAll('input[name="matieres"]').forEach(cb => cb.checked = false);
 
     // Cocher les matières du professeur (selon ID)
-    if (teacher.matieres_ids) { // ⚡ Assurez-vous que le backend renvoie un tableau d'IDs pour chaque prof
+    if (teacher.matieres_ids) { // Assurez-vous que le backend renvoie un tableau d'IDs pour chaque prof
         teacher.matieres_ids.forEach(mid => {
             const cb = document.querySelector(`input[name="matieres"][value="${mid}"]`);
             if (cb) cb.checked = true;

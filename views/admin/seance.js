@@ -22,7 +22,7 @@ async function loadDropdowns() {
         const [groups, profs, matieres, salles, periodes, semaines] = await Promise.all([
             API.get("/groupes/all"),
             API.get("/profs/all"),
-            API.get("/matieres/list"),
+            API.get("/matieres/all"),
             API.get("/salles/all"),
             API.get("/periodes/all"),
             API.get("/semaines/all")  // <-- toutes les semaines
@@ -49,7 +49,9 @@ async function loadDropdowns() {
 
         fillSelect('nom_groupe', groups.data, 'nom');
         fillSelect('nom_professeur', profs.data, 'nom');
-        fillSelect('nom_matiere', matieres.data, 'nom', 'nom');
+        // /matieres/all renvoie une ligne par matière et par groupe : on garde chaque matière une seule fois
+        const uniqueMatieres = [...new Map((matieres.data || []).map(m => [m.nom_matiere, { nom: m.nom_matiere }])).values()];
+        fillSelect('nom_matiere', uniqueMatieres, 'nom', 'nom');
         fillSelect('nom_salle', salles.data, 'nom_salle', 'nom_salle');
         fillSelect('id_periode', periodes.data, 'nom', 'id_periode');
         fillSelect('id_semaine', semaines.data, 'numSemaine', 'id'); // <-- toutes les semaines
@@ -115,15 +117,15 @@ function renderSeances(sessions) {
         const periodName = G_PERIODES.find(p => p.id_periode == s.id_periode)?.nom || `P${s.id_periode}`;
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td><strong>${s.jour}</strong></td>
+            <td><strong>${escapeHtml(s.jour)}</strong></td>
             <td><span class="badge" style="background:rgba(37,99,235,0.08);color:var(--primary);padding:4px 8px;border-radius:6px;font-size:0.75rem;">${periodName}</span></td>
-            <td>${s.nom_groupe || '?'}</td>
+            <td>${escapeHtml(s.nom_groupe || '?')}</td>
             <td style="color: var(--primary); font-weight: 500;">
-                ${s.nom_matiere || '?'}
-                <span style="display:inline-block;font-size:0.65rem;padding:2px 6px;border-radius:4px;background:#e0e7ff;color:#4338ca;margin-left:5px;">${s.type_seance || 'CM'}</span>
+                ${escapeHtml(s.nom_matiere || '?')}
+                <span style="display:inline-block;font-size:0.65rem;padding:2px 6px;border-radius:4px;background:#e0e7ff;color:#4338ca;margin-left:5px;">${escapeHtml(s.type_seance || 'CM')}</span>
             </td>
-            <td>${s.nom_professeur || '?'}</td>
-            <td><span class="badge" style="background:rgba(37,99,235,0.08);color:var(--primary);padding:4px 8px;border-radius:6px;font-size:0.75rem;">📍 ${s.nom_salle || '?'}</span></td>
+            <td>${escapeHtml(s.nom_professeur || '?')}</td>
+            <td><span class="badge" style="background:rgba(37,99,235,0.08);color:var(--primary);padding:4px 8px;border-radius:6px;font-size:0.75rem;"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg> ${escapeHtml(s.nom_salle || '?')}</span></td>
             <td style="display: flex; gap: 8px; justify-content: flex-end;">
                 <button onclick="editSeance(${s.id_seance})" class="btn-primary" style="padding:6px 12px;font-size:0.7rem;min-width:unset;background:#3b82f6;">Modifier</button>
                 <button onclick="deleteSeance(${s.id_seance})" class="btn-danger" style="padding:6px 12px;font-size:0.7rem;min-width:unset;">Supprimer</button>

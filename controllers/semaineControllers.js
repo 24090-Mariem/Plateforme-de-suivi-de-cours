@@ -6,8 +6,7 @@ exports.getAllWeeks = async (req, res) => {
         const weeks = await Semaine.getAll();
         ApiResponse.success(res, weeks);
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de la récupération des semaines");
+        ApiResponse.fromError(res, err, "Erreur lors de la récupération des semaines");
     }
 };
 
@@ -16,8 +15,7 @@ exports.getActiveWeek = async (req, res) => {
         const week = await Semaine.getActive();
         ApiResponse.success(res, week);
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de la récupération de la semaine active");
+        ApiResponse.fromError(res, err, "Erreur lors de la récupération de la semaine active");
     }
 };
 
@@ -26,8 +24,7 @@ exports.addWeek = async (req, res) => {
         const result = await Semaine.add(req.body);
         ApiResponse.success(res, { id: result.insertId }, "Semaine ajoutée avec succès", 201);
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de l'ajout de la semaine");
+        ApiResponse.fromError(res, err, "Erreur lors de l'ajout de la semaine");
     }
 };
 
@@ -37,8 +34,7 @@ exports.activateWeek = async (req, res) => {
         await Semaine.activate(id);
         ApiResponse.success(res, null, "Semaine activée avec succès");
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de l'activation de la semaine");
+        ApiResponse.fromError(res, err, "Erreur lors de l'activation de la semaine");
     }
 };
 
@@ -48,7 +44,6 @@ exports.deleteWeek = async (req, res) => {
         await Semaine.delete(id);
         ApiResponse.success(res, null, "Semaine supprimée avec succès");
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de la suppression de la semaine");
+        ApiResponse.fromError(res, err, "Erreur lors de la suppression de la semaine");
     }
 };

@@ -1,6 +1,9 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { findUserByEmail, normalizeEmail } = require("../utils/users");
+
+const INVALID_CREDENTIALS = "Email ou mot de passe incorrect";
 
 function isBcryptHash(value) {
     if (typeof value !== "string") return false;
@@ -8,39 +11,29 @@ function isBcryptHash(value) {
 }
 
 const login = async (req, res) => {
-    const { email, password } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+
+    if (!email || !password) {
+        return res.status(400).json({ success: false, message: "Email et mot de passe requis" });
+    }
 
     try {
-        // Table names in database are 'administrateur', 'professeur', 'etudiant'
-        const roleConfig = [
-            { role: 'professeur', table: 'professeur', idField: 'id_professeur' },
-            { role: 'etudiant', table: 'etudiant', idField: 'id_etudiant' },
-            { role: 'administrateur', table: 'administrateur', idField: 'id_admin' }
-        ];
+        const found = await findUserByEmail(email);
 
-        let user = null;
-        let matchedConfig = null;
-
-        for (const config of roleConfig) {
-            const [rows] = await db.query(`SELECT * FROM ${config.table} WHERE email = ?`, [email]);
-            if (rows.length > 0) {
-                user = rows[0];
-                matchedConfig = config;
-                break;
-            }
+        // Même message que pour un mauvais mot de passe : on ne révèle pas si l'email existe.
+        if (!found) {
+            return res.status(401).json({ success: false, message: INVALID_CREDENTIALS });
         }
 
-        if (!user) {
-            return res.status(401).json({ success: false, message: "Utilisateur non trouvé" });
-        }
-
+        const { user, config: matchedConfig } = found;
         let isMatch = false;
         const storedPassword = user.mot_de_passe || "";
 
         if (isBcryptHash(storedPassword)) {
             isMatch = await bcrypt.compare(password, storedPassword);
-        } else {
-            // Legacy support: allow plaintext passwords and upgrade to bcrypt on successful login.
+        } else if (storedPassword) {
+            // Ancien mot de passe en clair : accepté une fois, puis converti en bcrypt.
             isMatch = password === storedPassword;
             if (isMatch) {
                 const upgradedHash = await bcrypt.hash(password, 10);
@@ -52,7 +45,7 @@ const login = async (req, res) => {
         }
 
         if (!isMatch) {
-            return res.status(401).json({ success: false, message: "Mot de passe incorrect" });
+            return res.status(401).json({ success: false, message: INVALID_CREDENTIALS });
         }
 
         const userId = user[matchedConfig.idField];
@@ -60,25 +53,25 @@ const login = async (req, res) => {
         let userGroupId = null;
         let allGroups = [];
 
-        if (matchedConfig.role === 'etudiant') {
+        if (matchedConfig.role === "etudiant") {
             const [grpRows] = await db.query(`
                 SELECT g.id_groupe, g.nom FROM groupe g
                 JOIN etudiant_groupe eg ON g.id_groupe = eg.id_groupe
                 WHERE eg.id_etudiant = ?
                 ORDER BY g.nom
             `, [userId]);
-            
+
             if (grpRows.length > 0) {
                 allGroups = grpRows;
                 userGroupId = grpRows[0].id_groupe;
-                userGroup = grpRows[0].nom; // Take first group as default
+                userGroup = grpRows[0].nom; // Premier groupe par défaut
             }
         }
 
         const token = jwt.sign(
             { id: userId, role: matchedConfig.role, nom: user.nom, groupe: userGroup, id_groupe: userGroupId },
-            process.env.JWT_SECRET || "fallback_secret",
-            { expiresIn: "1d" }
+            process.env.JWT_SECRET,
+            { expiresIn: process.env.JWT_EXPIRE || "1d", algorithm: "HS256" }
         );
 
         res.json({
@@ -103,33 +96,21 @@ const login = async (req, res) => {
     }
 };
 
+// Avec JWT, la déconnexion se fait côté client (suppression du token).
 const logout = async (req, res) => {
-    try {
-        // In JWT-based authentication, logout is typically handled client-side
-        // by removing the token from localStorage
-        // This endpoint can be used for server-side logging or cleanup
-        res.json({
-            success: true,
-            message: "Déconnexion réussie"
-        });
-    } catch (error) {
-        console.error("Logout Error:", error);
-        res.status(500).json({ success: false, message: "Erreur serveur" });
-    }
+    res.json({ success: true, message: "Déconnexion réussie" });
 };
 
 const verify = async (req, res) => {
-    try {
-        const token = req.headers.authorization?.replace('Bearer ', '');
-        if (!token) {
-            return res.status(401).json({ success: false, message: "Token manquant" });
-        }
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+    if (!token) {
+        return res.status(401).json({ success: false, message: "Token manquant" });
+    }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_secret");
-        res.json({
-            success: true,
-            user: decoded
-        });
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+        res.json({ success: true, user: decoded });
     } catch (error) {
         res.status(401).json({ success: false, message: "Token invalide" });
     }

@@ -38,9 +38,9 @@ function renderMatieres(matieres) {
 
         const row = document.createElement("tr");
         row.innerHTML = `
-            <td>${m.nom_matiere}</td>
-            <td>${m.code_matiere}</td>
-            <td>${m.nom_groupe || '-'}</td>
+            <td>${escapeHtml(m.nom_matiere)}</td>
+            <td>${escapeHtml(m.code_matiere)}</td>
+            <td>${escapeHtml(m.nom_groupe || '-')}</td>
             <td>${m.credit}</td>
             <td>${nombre_horaire}</td>
             <td>CM:${m.total_CM || 0} | TD:${m.total_TD || 0}  | TP:${m.total_TP || 0}</td>

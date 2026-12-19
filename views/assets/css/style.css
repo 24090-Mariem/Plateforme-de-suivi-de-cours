@@ -635,3 +635,35 @@ form, .table-responsive, .card {
 .quick-access-card .icon { font-size: 2rem; margin-bottom: var(--space-sm); }
 .quick-access-card h3 { font-size: 1rem; margin: 0; color: var(--info); }
 .quick-access-card p { font-size: 0.8rem; margin: 4px 0 0; color: var(--text-secondary); }
+
+/* ── Icônes SVG (remplacent les emojis) ───────────────────────────────── */
+.ico { width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; }
+.nav-item .icon { display: inline-flex; align-items: center; font-size: 1.125rem; opacity: 0.85; }
+.nav-item.active .icon, .nav-item:hover .icon { opacity: 1; }
+
+/* Grandes icônes : pastille colorée */
+.stat-icon,
+.dash-card .icon,
+.stat-seances .icon,
+.quick-access-card .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--primary-light, rgba(13, 148, 136, 0.1));
+    color: var(--primary, #0d9488);
+    font-size: 26px !important;
+    line-height: 1;
+    margin-bottom: 0;
+    flex-shrink: 0;
+}
+.quick-access-card .icon { width: 44px; height: 44px; font-size: 22px !important; border-radius: 12px; }
+.quick-access-card:hover .icon { background: var(--bg-card, #fff); }
+.stat-icon .ico, .dash-card .icon .ico, .stat-seances .icon .ico, .quick-access-card .icon .ico { stroke-width: 1.75; }
+
+.stat-card--students .stat-icon { background: rgba(13, 148, 136, 0.1); color: #0d9488; }
+.stat-card--profs .stat-icon { background: rgba(2, 132, 199, 0.1); color: #0284c7; }
+.stat-card--groups .stat-icon { background: rgba(124, 58, 237, 0.1); color: #7c3aed; }
+.stat-card--salles .stat-icon { background: rgba(5, 150, 105, 0.1); color: #059669; }

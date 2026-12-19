@@ -3,31 +3,37 @@
   "version": "1.0.0",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node app.js",
     "dev": "nodemon app.js",
-    "verify": "node verify-setup.js"
+    "test": "node --test test/security.test.js",
+    "verify": "node scripts/verify-setup.js",
+    "create-admin": "node scripts/create-admin.js",
+    "migrate-passwords": "node scripts/migrate-passwords-to-bcrypt.js",
+    "create-db-user": "node scripts/create-db-user.js",
+    "migrate-db": "node scripts/migrate-db.js",
+    "test:integration": "node --test test/integration.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
-    "express-session": "^1.18.2",
-    "express-validator": "^7.3.1",
+    "express-rate-limit": "^8.7.6",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.10.1",
-    "multer": "^2.0.2",
     "mysql2": "^3.15.3",
-    "nodemailer": "^8.0.1"
+    "nodemailer": "^10.6.8"
   },
   "devDependencies": {
     "nodemon": "^3.1.11"
   },
-  "description": "PIS3 - Plateforme de Gestion Scolaire"
+  "description": "PIS3 - Plateforme de Gestion Scolaire",
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
 }

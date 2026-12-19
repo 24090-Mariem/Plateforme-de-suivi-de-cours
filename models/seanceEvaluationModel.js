@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const { AppError } = require('../utils/errors');
 
 const SeanceEvaluation = {
     // Récupérer une séance par ID dans le groupe du chef
@@ -54,85 +55,63 @@ const SeanceEvaluation = {
         return rows;
     },
 
-    // Évaluer une séance (effectuée ou ratée)
+    // Ajoute delta (+1 ou -1) au compteur réalisé (CM/TD/TP) de la matière du groupe de la séance.
+    // À appeler dans une transaction (conn).
+    adjustRealise: async (conn, id_seance, type_seance, delta) => {
+        const column = { CM: 'realise_CM', TD: 'realise_TD', TP: 'realise_TP' }[String(type_seance || '').trim().toUpperCase()];
+        if (!column) throw new AppError(`Type de séance invalide : ${type_seance}`);
+
+        // Ligne matiere_groupe de la matière, pour le groupe de la séance
+        const [mgRows] = await conn.query(
+            `SELECT mg.id
+             FROM emploi_seance es
+             JOIN matiere m ON m.code = es.code_matiere
+             JOIN matiere_groupe mg ON mg.matiere_id = m.id AND mg.groupe = es.id_groupe
+             WHERE es.id_seance = ?
+             LIMIT 1 FOR UPDATE`,
+            [id_seance]
+        );
+        if (!mgRows.length) {
+            throw new AppError("Cette matière n'est pas configurée pour ce groupe (page Matières).", 409);
+        }
+
+        await conn.query(
+            `UPDATE matiere_groupe SET ${column} = GREATEST(COALESCE(${column}, 0) + ?, 0) WHERE id = ?`,
+            [delta, mgRows[0].id]
+        );
+    },
+
+    // Évaluer une séance (effectuée ou ratée). Le compteur réalisé suit le statut :
+    // +1 en passant à « effectuée », -1 en quittant « effectuée ».
     evaluateSeance: async (data) => {
         const { id_seance, id_groupe, code_matiere, type_seance, status, evaluee_par, commentaire } = data;
-        
-        // Démarrer une transaction
-        const connection = await db.getConnection();
-        await connection.beginTransaction();
-        
-        try {
-            // Lire l'etat precedent pour eviter les doubles increments
-            const [previousEval] = await connection.query(
+
+        return db.withTransaction(async (conn) => {
+            const [previousEval] = await conn.query(
                 `SELECT status FROM seance_evaluation WHERE id_seance = ? AND id_groupe = ? LIMIT 1 FOR UPDATE`,
                 [id_seance, id_groupe]
             );
             const previousStatus = previousEval.length > 0 ? previousEval[0].status : null;
 
-            // 1. Insérer ou mettre à jour l'évaluation
-            const sqlEval = `
-                INSERT INTO seance_evaluation 
+            await conn.query(`
+                INSERT INTO seance_evaluation
                     (id_seance, id_groupe, code_matiere, type_seance, status, evaluee_par, commentaire)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE 
+                ON DUPLICATE KEY UPDATE
                     status = VALUES(status),
                     evaluee_par = VALUES(evaluee_par),
                     commentaire = VALUES(commentaire),
-                    date_evaluation = CURRENT_TIMESTAMP
-            `;
-            await connection.query(sqlEval, [id_seance, id_groupe, code_matiere, type_seance, status, evaluee_par, commentaire]);
-            
-            // 2. Incrementer une seule fois: uniquement transition vers "effectuee"
-            const shouldIncrement = status === 'effectuee' && previousStatus !== 'effectuee';
-            if (shouldIncrement) {
-                // Récupérer la ligne matiere_groupe liée à la séance.
-                // Priorité: ligne spécifique au groupe, sinon ligne générique (groupe NULL).
-                const [mgRows] = await connection.query(
-                    `SELECT mg.id
-                     FROM emploi_seance es
-                     JOIN matiere m ON m.code = es.code_matiere
-                     LEFT JOIN matiere_groupe mg
-                        ON mg.matiere_id = m.id
-                       AND (mg.groupe = es.id_groupe OR mg.groupe IS NULL)
-                     WHERE es.id_seance = ? AND es.id_groupe = ?
-                     ORDER BY CASE WHEN mg.groupe = es.id_groupe THEN 0 ELSE 1 END
-                     LIMIT 1 FOR UPDATE`,
-                    [id_seance, id_groupe]
-                );
+                    date_evaluation = CURRENT_TIMESTAMP`,
+                [id_seance, id_groupe, code_matiere, type_seance, status, evaluee_par, commentaire]
+            );
 
-                if (!mgRows.length || !mgRows[0].id) {
-                    throw new Error('Aucune ligne matiere_groupe trouvée pour cette matière');
-                }
-
-                const normalizedType = String(type_seance || '').trim().toUpperCase();
-                const incCM = normalizedType === 'CM' ? 1 : 0;
-                const incTD = normalizedType === 'TD' ? 1 : 0;
-                const incTP = normalizedType === 'TP' ? 1 : 0;
-
-                if (incCM + incTD + incTP === 0) {
-                    throw new Error(`Type de séance invalide pour incrément: ${type_seance}`);
-                }
-
-                await connection.query(
-                    `UPDATE matiere_groupe
-                     SET realise_CM = COALESCE(realise_CM, 0) + ?,
-                         realise_TD = COALESCE(realise_TD, 0) + ?,
-                         realise_TP = COALESCE(realise_TP, 0) + ?
-                     WHERE id = ?`,
-                    [incCM, incTD, incTP, mgRows[0].id]
-                );
+            const delta = (status === 'effectuee' ? 1 : 0) - (previousStatus === 'effectuee' ? 1 : 0);
+            if (delta !== 0) {
+                await SeanceEvaluation.adjustRealise(conn, id_seance, type_seance, delta);
             }
-            
-            await connection.commit();
-            connection.release();
-            
+
             return { success: true, message: 'Séance évaluée avec succès' };
-        } catch (error) {
-            await connection.rollback();
-            connection.release();
-            throw error;
-        }
+        });
     },
 
     // Récupérer les statistiques d'un groupe
@@ -169,7 +148,7 @@ const SeanceEvaluation = {
                 es.jour
             FROM seance_evaluation se
             JOIN matiere m ON m.code = se.code_matiere
-            JOIN etudiant e ON e.id_etudiant = se.evaluee_par
+            LEFT JOIN etudiant e ON e.id_etudiant = se.evaluee_par
             JOIN emploi_seance es ON es.id_seance = se.id_seance
             WHERE se.id_groupe = ?
             ORDER BY se.date_evaluation DESC

@@ -1,11 +1,12 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const semaineCtrl = require('../controllers/semaineControllers');
+const { isAdmin, isAuthenticated, authMiddleware, requireRole } = require("../middleware/authMiddleware");
+const semaineCtrl = require("../controllers/semaineControllers");
 
-router.get('/all', semaineCtrl.getAllWeeks);
-router.get('/active', semaineCtrl.getActiveWeek);
-router.post('/add', semaineCtrl.addWeek);
-router.put('/activate/:id', semaineCtrl.activateWeek);
-router.delete('/delete/:id', semaineCtrl.deleteWeek);
+router.get("/all", isAdmin, semaineCtrl.getAllWeeks);
+router.get("/active", isAuthenticated, semaineCtrl.getActiveWeek);
+router.post("/add", isAdmin, semaineCtrl.addWeek);
+router.put("/activate/:id", isAdmin, semaineCtrl.activateWeek);
+router.delete("/delete/:id", isAdmin, semaineCtrl.deleteWeek);
 
 module.exports = router;

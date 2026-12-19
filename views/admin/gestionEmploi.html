@@ -35,10 +35,10 @@
         <span class="sidebar-title">SupNum</span>
     </div>
     <nav class="sidebar-nav">
-        <a href="admin.html" class="nav-item active">🏠 Accueil</a>
-        <a href="gestionUtilisateur.html" class="nav-item">👥 Utilisateurs</a>
-        <a href="gestionsEtablissement.html" class="nav-item">🏢 Etablissements</a>
-        <a href="gestionEmploi.html" class="nav-item">📚 Emploi du temps</a>
+        <a href="admin.html" class="nav-item active"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Accueil</a>
+        <a href="gestionUtilisateur.html" class="nav-item"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Utilisateurs</a>
+        <a href="gestionsEtablissement.html" class="nav-item"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg> Etablissements</a>
+        <a href="gestionEmploi.html" class="nav-item"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg> Emploi du temps</a>
     </nav>
     <div style="margin-top:auto; padding-top:20px; border-top:1px solid var(--border-light);">
         <button onclick="logout()" class="btn btn-danger" style="width:100%;">Déconnexion</button>
@@ -48,9 +48,9 @@
 <div class="content">
 
 <div class="stats-grid">
-    <a href="periode.html" class="quick-access-card"><span class="icon">⏱️</span><span>Périodes</span></a>
-    <a href="semaine.html" class="quick-access-card"><span class="icon">📅</span><span>Semaines</span></a>
-    <a href="ajouter_seance.html" class="quick-access-card"><span class="icon">📑</span><span>Séances</span></a>
+    <a href="periode.html" class="quick-access-card"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span>Périodes</span></a>
+    <a href="semaine.html" class="quick-access-card"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></span><span>Semaines</span></a>
+    <a href="ajouter_seance.html" class="quick-access-card"><span class="icon"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span>Séances</span></a>
 </div>
 
 <h2>Gestion de l'emploi du temps</h2>
@@ -67,13 +67,14 @@
 <div id="emploi-container"></div>
 </div>
 
+<script src="../assets/js/api.js"></script>
 <script>
 let allGroupes=[], allProfs=[];
 const jours=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 
 async function loadGroupes(){
     try{
-        const res = await fetch('http://localhost:4000/api/emploi/groupes');
+        const res = await authFetch('/api/emploi/groupes');
         const result = await res.json();
         if(result.success && result.data){
             allGroupes=result.data;
@@ -86,7 +87,7 @@ async function loadGroupes(){
 
 async function loadProfs(){
     try{
-        const res = await fetch('http://localhost:4000/api/emploi/professeurs');
+        const res = await authFetch('/api/emploi/professeurs');
         const result = await res.json();
         if(result.success && result.data){
             allProfs=result.data;
@@ -104,8 +105,8 @@ async function loadEmploiData(){
         const params = new URLSearchParams();
         if (id_groupe) params.set('id_groupe', id_groupe);
         if (id_professeur) params.set('id_professeur', id_professeur);
-        const url=`http://localhost:4000/api/emploi/data${params.toString() ? `?${params.toString()}` : ''}`;
-        const res=await fetch(url);
+        const url=`/api/emploi/data${params.toString() ? `?${params.toString()}` : ''}`;
+        const res=await authFetch(url);
         const result=await res.json();
         if(result.success && result.data){renderEmploiTable(result.data); clearError();} 
         else showError('Erreur : '+(result.message||'Impossible de charger l\'emploi'));
@@ -121,7 +122,7 @@ function renderEmploiTable(data){
         html+=`<tr><td class="jour-cell">${jour}</td>`;
         periodes.forEach(p=>{
             const s=emploi.find(e=>e.jour===jour && e.id_periode===p.id_periode);
-            if(s) html+=`<td class="cell-seance"><div class="ligne"><strong>Matière:</strong> ${s.matiere}</div><div class="ligne"><strong>Prof:</strong> ${s.professeur}</div><div class="ligne"><strong>Salle:</strong> ${s.salle}</div></td>`;
+            if(s) html+=`<td class="cell-seance"><div class="ligne"><strong>Matière:</strong> ${escapeHtml(s.matiere)}</div><div class="ligne"><strong>Prof:</strong> ${escapeHtml(s.professeur)}</div><div class="ligne"><strong>Salle:</strong> ${escapeHtml(s.salle)}</div></td>`;
             else html+='<td class="empty">-</td>';
         });
         html+='</tr>';

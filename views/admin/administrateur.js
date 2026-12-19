@@ -27,8 +27,8 @@ function renderAdmins(admins) {
         const row = document.createElement('tr');
         row.innerHTML = `
             <td>${a.id_admin}</td>
-            <td>${a.nom}</td>
-            <td>${a.email}</td>
+            <td>${escapeHtml(a.nom)}</td>
+            <td>${escapeHtml(a.email)}</td>
             <td style="display:flex; gap:8px;">
                 <button class="btn-primary" onclick="editAdmin(${a.id_admin})">Modifier</button>
                 <button class="btn-danger" onclick="deleteAdmin(${a.id_admin})">Supprimer</button>

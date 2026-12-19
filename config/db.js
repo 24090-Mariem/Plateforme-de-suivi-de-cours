@@ -1,10 +1,9 @@
 const mysql = require("mysql2/promise");
 require("dotenv").config({ quiet: true });
+const { connectionOptions } = require("./dbOptions");
 
 const db = mysql.createPool({
-    host: process.env.DB_HOST || "localhost",
-    user: process.env.DB_USER || "root",
-    password: process.env.DB_PASSWORD || "",
+    ...connectionOptions(),
     database: process.env.DB_NAME || "school_db",
     waitForConnections: true,
     connectionLimit: 10,
@@ -22,4 +21,20 @@ const db = mysql.createPool({
     }
 })();
 
+// Exécute fn(connexion) dans une transaction : tout est validé, ou tout est annulé.
+// (Les tables doivent être en InnoDB : voir npm run migrate-db.)
+db.withTransaction = async (fn) => {
+    const connection = await db.getConnection();
+    try {
+        await connection.beginTransaction();
+        const result = await fn(connection);
+        await connection.commit();
+        return result;
+    } catch (err) {
+        await connection.rollback().catch(() => {});
+        throw err;
+    } finally {
+        connection.release();
+    }
+};
 module.exports = db;

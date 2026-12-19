@@ -4,18 +4,28 @@ const ApiResponse = require('../middleware/responseHandler');
 // Middleware pour vérifier si l'étudiant est chef de classe
 exports.checkIsChef = async (req, res, next) => {
     try {
-        const id_etudiant = req.params.id_etudiant || req.body.evaluee_par;
-        
+        // L'identité vient du token, jamais de l'URL ou du formulaire.
+        const id_etudiant = req.user && req.user.id;
+
         if (!id_etudiant) {
-            return ApiResponse.error(res, "ID étudiant manquant", 400);
+            return ApiResponse.error(res, "Authentification requise", 401);
         }
-        
+
+        if (req.params.id_etudiant && Number(req.params.id_etudiant) !== Number(id_etudiant)) {
+            return ApiResponse.error(res, "Accès refusé", 403);
+        }
+
         const groupe = await SeanceEvaluation.isChefDeClasse(id_etudiant);
-        
+
         if (!groupe) {
             return ApiResponse.error(res, "Accès réservé aux chefs de classe uniquement", 403);
         }
-        
+
+        // L'évaluation est toujours enregistrée au nom de l'utilisateur connecté
+        if (req.body && typeof req.body === "object") {
+            req.body.evaluee_par = id_etudiant;
+        }
+
         req.id_groupe = groupe.id_groupe;
         req.nom_groupe = groupe.nom;
         next();
@@ -87,13 +97,7 @@ exports.submitEvaluation = async (req, res) => {
         
         ApiResponse.success(res, result, `Séance marquée comme ${status === 'effectuee' ? 'effectuée' : 'ratée'}`);
     } catch (error) {
-        console.error("Erreur submitEvaluation:", error);
-        
-        if (error.code === 'ER_DUP_ENTRY') {
-            return ApiResponse.error(res, "Cette séance a déjà été évaluée", 400);
-        }
-        
-        ApiResponse.error(res, error.message || "Erreur lors de l'évaluation de la séance", 500);
+        ApiResponse.fromError(res, error, "Erreur lors de l'évaluation de la séance");
     }
 };
 
@@ -114,7 +118,7 @@ exports.getStatistics = async (req, res) => {
 exports.getEvaluationHistory = async (req, res) => {
     try {
         const id_groupe = req.id_groupe;
-        const limit = parseInt(req.query.limit) || 50;
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
         
         const history = await SeanceEvaluation.getEvaluationHistory(id_groupe, limit);
         

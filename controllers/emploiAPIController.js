@@ -8,7 +8,7 @@ exports.getGroupes = async (req, res) => {
         res.json({ success: true, data: groupes });
     } catch (error) {
         console.error("Erreur getGroupes:", error);
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: 'Erreur serveur' });
     }
 };
 
@@ -20,7 +20,7 @@ exports.getProfesseurs = async (req, res) => {
         res.json({ success: true, data: profs });
     } catch (error) {
         console.error("Erreur getProfesseurs:", error);
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: 'Erreur serveur' });
     }
 };
 
@@ -28,6 +28,24 @@ exports.getProfesseurs = async (req, res) => {
 exports.getEmploiData = async (req, res) => {
     try {
         const { id_groupe, id_professeur } = req.query;
+        const { role, id: userId } = req.user;
+
+        // Un professeur ne voit que son emploi du temps ; un étudiant, que celui de ses groupes.
+        if (role === "professeur" && (id_groupe || Number(id_professeur) !== Number(userId))) {
+            return res.status(403).json({ success: false, message: "Accès refusé" });
+        }
+        if (role === "etudiant") {
+            if (!id_groupe || id_professeur) {
+                return res.status(403).json({ success: false, message: "Accès refusé" });
+            }
+            const [membership] = await db.query(
+                "SELECT 1 FROM etudiant_groupe WHERE id_etudiant = ? AND id_groupe = ? LIMIT 1",
+                [userId, id_groupe]
+            );
+            if (membership.length === 0) {
+                return res.status(403).json({ success: false, message: "Accès refusé" });
+            }
+        }
 
         // Périodes
         const [periodes] = await db.query("SELECT id_periode, heure_debut, heure_fin FROM periode ORDER BY heure_debut");
@@ -68,17 +86,24 @@ exports.getEmploiData = async (req, res) => {
             if (groupe.length > 0) nomGroupe = groupe[0].nom;
         }
 
+        let nomProfesseur = null;
+        if (id_professeur) {
+            const [prof] = await db.query("SELECT nom FROM professeur WHERE id_professeur = ?", [id_professeur]);
+            if (prof.length > 0) nomProfesseur = prof[0].nom;
+        }
+
         res.json({
             success: true,
             data: {
                 periodes,
                 emploi,
                 jours: ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],
-                nomGroupe
+                nomGroupe,
+                nomProfesseur
             }
         });
     } catch (error) {
         console.error("Erreur getEmploiData:", error);
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: 'Erreur serveur' });
     }
 };

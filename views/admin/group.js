@@ -21,7 +21,7 @@ function renderGroups(groups) {
         const row = document.createElement("tr");
         row.innerHTML = `
             <td>${g.id_groupe}</td>
-            <td>${g.nom}</td>
+            <td>${escapeHtml(g.nom)}</td>
             <td>${g.id_chef || "-"}</td>
             <td>
                 <button onclick="editGroup(${g.id_groupe})">Modifier</button>

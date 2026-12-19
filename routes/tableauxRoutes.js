@@ -1,17 +1,11 @@
 const express = require("express");
 const router = express.Router();
+const { isAdmin, isAuthenticated, authMiddleware, requireRole } = require("../middleware/authMiddleware");
 const emploiSeanceCtrl = require("../controllers/tableauxControllers");
 
-// Ajouter une séance par noms
-router.post("/add", emploiSeanceCtrl.addSeance);
-
-// Récupérer toutes les séances avec noms
-router.get("/all", emploiSeanceCtrl.getSeances);
-
-// Supprimer une séance
-router.delete("/delete/:id", emploiSeanceCtrl.deleteSeance);
-
-// Mettre à jour une séance par noms
-router.put("/update/:id", emploiSeanceCtrl.updateSeance);
+router.get("/all", isAuthenticated, emploiSeanceCtrl.getSeances);
+router.post("/add", isAdmin, emploiSeanceCtrl.addSeance);
+router.delete("/delete/:id", isAdmin, emploiSeanceCtrl.deleteSeance);
+router.put("/update/:id", isAdmin, emploiSeanceCtrl.updateSeance);
 
 module.exports = router;

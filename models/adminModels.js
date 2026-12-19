@@ -1,11 +1,9 @@
 const db = require("../config/db");
-const bcrypt = require("bcryptjs");
+const { hashPassword, hasPassword } = require("../utils/password");
 
 const Admin = {
     create: async (data) => {
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(data.mot_de_passe, salt);
-
+        const hashedPassword = await hashPassword(data.mot_de_passe);
         const sql = `INSERT INTO administrateur (nom, email, mot_de_passe) VALUES (?, ?, ?)`;
         const [result] = await db.query(sql, [data.nom, data.email, hashedPassword]);
         return result;
@@ -27,9 +25,8 @@ const Admin = {
     },
 
     update: async (id, data) => {
-        if (data.mot_de_passe && data.mot_de_passe.trim()) {
-            const salt = await bcrypt.genSalt(10);
-            const hashedPassword = await bcrypt.hash(data.mot_de_passe, salt);
+        if (hasPassword(data.mot_de_passe)) {
+            const hashedPassword = await hashPassword(data.mot_de_passe);
             const sql = `UPDATE administrateur SET nom = ?, email = ?, mot_de_passe = ? WHERE id_admin = ?`;
             const [result] = await db.query(sql, [data.nom, data.email, hashedPassword, id]);
             return result;

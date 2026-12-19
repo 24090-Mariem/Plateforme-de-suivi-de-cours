@@ -1,0 +1,41 @@
+# Lancement : docker compose up -d --build
+# Variables lues dans .env (voir .env.example) : JWT_SECRET, DB_PASSWORD, MYSQL_ROOT_PASSWORD, EMAIL_*
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-school_db}
+      MYSQL_USER: ${DB_USER:-pis3_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis dans .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD requis dans .env}
+    volumes:
+      - db_data:/var/lib/mysql
+      # Le schéma est créé au premier démarrage uniquement (volume vide)
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_USER: ${DB_USER:-pis3_app}
+      DB_NAME: ${DB_NAME:-school_db}
+      # MySQL n'est joignable que par le réseau Docker interne
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      PORT: 4000
+    ports:
+      - "${PORT:-4000}:4000"
+
+volumes:
+  db_data:

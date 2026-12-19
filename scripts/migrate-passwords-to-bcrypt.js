@@ -1,5 +1,5 @@
 const bcrypt = require('bcryptjs');
-const db = require('./config/db');
+const db = require('../config/db');
 
 const TABLES = [
     { name: 'administrateur', idField: 'id_admin' },

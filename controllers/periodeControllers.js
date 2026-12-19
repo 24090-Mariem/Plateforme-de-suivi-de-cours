@@ -6,8 +6,7 @@ exports.getAllPeriodes = async (req, res) => {
         const result = await Periode.getAll();
         ApiResponse.success(res, result);
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de la récupération des périodes");
+        ApiResponse.fromError(res, err, "Erreur lors de la récupération des périodes");
     }
 };
 
@@ -20,8 +19,7 @@ exports.addPeriode = async (req, res) => {
         const result = await Periode.add(data);
         ApiResponse.success(res, { id_periode: result.insertId }, "Période ajoutée", 201);
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de l'ajout de la période");
+        ApiResponse.fromError(res, err, "Erreur lors de l'ajout de la période");
     }
 };
 
@@ -32,8 +30,7 @@ exports.updatePeriode = async (req, res) => {
         await Periode.update(id, data);
         ApiResponse.success(res, null, "Période mise à jour");
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de la mise à jour de la période");
+        ApiResponse.fromError(res, err, "Erreur lors de la mise à jour de la période");
     }
 };
 
@@ -43,7 +40,6 @@ exports.deletePeriode = async (req, res) => {
         await Periode.delete(id);
         ApiResponse.success(res, null, "Période supprimée");
     } catch (err) {
-        console.error(err);
-        ApiResponse.error(res, "Erreur lors de la suppression de la période");
+        ApiResponse.fromError(res, err, "Erreur lors de la suppression de la période");
     }
 };

@@ -10,6 +10,7 @@ console.log('\n🔍 Vérification de la Configuration PIS3...\n');
 // Vérifier les fichiers essentiels
 const fs = require('fs');
 const path = require('path');
+const ROOT = path.join(__dirname, '..');
 
 const essentialFiles = [
     'app.js',
@@ -18,14 +19,15 @@ const essentialFiles = [
     'config/db.js',
     'controllers/groupControllers.js',
     'models/groupModels.js',
-    'routes/groupRoutes.js'
+    'routes/groupRoutes.js',
+    'database/schema.sql'
 ];
 
 let allFilesExist = true;
 
 console.log('📋 Vérification des fichiers essentiels:');
 essentialFiles.forEach(file => {
-    const filePath = path.join(__dirname, file);
+    const filePath = path.join(ROOT, file);
     const exists = fs.existsSync(filePath);
     const status = exists ? '✅' : '❌';
     console.log(`${status} ${file}`);
@@ -48,7 +50,7 @@ const directories = [
 
 console.log('\n📁 Vérification des répertoires:');
 directories.forEach(dir => {
-    const dirPath = path.join(__dirname, dir);
+    const dirPath = path.join(ROOT, dir);
     const exists = fs.existsSync(dirPath);
     const status = exists ? '✅' : '❌';
     console.log(`${status} ${dir}/`);
@@ -80,8 +82,20 @@ try {
 // Vérifier .env
 console.log('\n⚙️  Vérification de .env:');
 try {
-    require('dotenv').config();
+    require('dotenv').config({ path: path.join(ROOT, '.env'), quiet: true });
     console.log('✅ Fichier .env chargé');
+    const secret = process.env.JWT_SECRET || '';
+    if (secret.length < 32) {
+        console.log('❌ JWT_SECRET absent ou trop court (32 caractères minimum) : le serveur refusera de démarrer');
+        allFilesExist = false;
+    } else {
+        console.log('✅ JWT_SECRET défini');
+    }
+    const { checkConfig } = require(path.join(ROOT, 'utils', 'configCheck'));
+    const { errors, warnings } = checkConfig();
+    errors.forEach(e => { console.log(`❌ ${e}`); allFilesExist = false; });
+    warnings.forEach(w => console.log(`⚠️  ${w}`));
+    if (!errors.length && !warnings.length) console.log('✅ Configuration prête pour la production');
     console.log(`   - PORT: ${process.env.PORT || '4000'}`);
     console.log(`   - DB_HOST: ${process.env.DB_HOST || 'localhost'}`);
     console.log(`   - DB_NAME: ${process.env.DB_NAME || 'school_db'}`);

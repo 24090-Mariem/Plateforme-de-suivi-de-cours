@@ -45,7 +45,7 @@ const sendOTP = async (email, otp) => {
     const transporter = createTransporter();
 
     if (!transporter) {
-        throw new Error("Configuration email invalide. Renseignez EMAIL_HOST, EMAIL_PORT, EMAIL_USER et EMAIL_PASSWORD dans public/.env.");
+        throw new Error("Configuration email invalide. Renseignez EMAIL_HOST, EMAIL_PORT, EMAIL_USER et EMAIL_PASSWORD dans le fichier .env.");
     }
 
     try {

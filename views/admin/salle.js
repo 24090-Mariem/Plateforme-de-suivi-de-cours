@@ -26,7 +26,7 @@ function renderSalles(salles) {
     salles.forEach(s => {
         const row = document.createElement("tr");
         row.innerHTML = `
-            <td>${s.nom_salle}</td>
+            <td>${escapeHtml(s.nom_salle)}</td>
             <td>${s.capacite}</td>
             <td style="display: flex; gap: 8px; justify-content: flex-end;">
                 <button class="btn-primary" style="padding: 6px 12px; font-size: 0.7rem; min-width: unset; background: #3b82f6;" onclick="editSalle(${s.id_salle})">Modifier</button>

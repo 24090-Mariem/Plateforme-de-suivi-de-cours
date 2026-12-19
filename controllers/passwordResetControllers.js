@@ -1,163 +1,139 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const { sendOTP } = require("../utils/mailer");
+const { findUserByEmail, getRoleConfig, normalizeEmail, isValidEmail } = require("../utils/users");
+
+const OTP_TTL_MINUTES = 10;
+const MIN_PASSWORD_LENGTH = 8;
+const GENERIC_SENT = "Si un compte existe avec cet email, un code de vérification a été envoyé.";
+
+const readOtp = (value) => (typeof value === "string" || typeof value === "number") ? String(value).trim() : "";
+
+async function findValidReset(email, otp) {
+    if (!/^\d{6}$/.test(otp)) return null;
+    const [resets] = await db.query(
+        "SELECT * FROM password_resets WHERE email = ? AND expires_at > NOW() ORDER BY id DESC LIMIT 1",
+        [email]
+    );
+    if (resets.length === 0) return null;
+
+    // Comparaison en temps constant
+    const expected = Buffer.from(String(resets[0].otp));
+    const given = Buffer.from(otp);
+    if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+    return resets[0];
+}
 
 // 1. Demander réinitialisation (envoyer OTP)
 const requestPasswordReset = async (req, res) => {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body?.email);
+
+    if (!isValidEmail(email)) {
+        return res.status(400).json({ success: false, message: "Adresse email invalide" });
+    }
 
     try {
-        const roleConfig = [
-            { role: 'professeur', table: 'professeur' },
-            { role: 'etudiant', table: 'etudiant' },
-            { role: 'administrateur', table: 'administrateur' }
-        ];
+        const found = await findUserByEmail(email);
 
-        let user = null;
-        let role = null;
+        // Réponse identique que le compte existe ou non (on ne révèle pas les emails inscrits)
+        if (found) {
+            const otp = crypto.randomInt(100000, 1000000).toString();
+            const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
 
-        for (const config of roleConfig) {
-            const [rows] = await db.query(`SELECT * FROM ${config.table} WHERE email = ?`, [email]);
-            if (rows.length > 0) {
-                user = rows[0];
-                role = config.role;
-                break;
+            await db.query("DELETE FROM password_resets WHERE email = ?", [email]);
+            await db.query(
+                "INSERT INTO password_resets (email, role, otp, expires_at) VALUES (?, ?, ?, ?)",
+                [email, found.config.role, otp, expiresAt]
+            );
+
+            try {
+                await sendOTP(email, otp);
+            } catch (mailError) {
+                console.error("Password reset mail error:", mailError.message);
+                return res.status(500).json({ success: false, message: "Impossible d'envoyer l'email pour le moment. Réessayez plus tard." });
             }
         }
 
-        if (!user) {
-            return res.status(404).json({ 
-                success: false, 
-                message: "Aucun compte trouvé avec cet email" 
-            });
-        }
-
-        // Générer OTP (6 chiffres)
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-        // Supprimer anciens OTP
-        await db.query("DELETE FROM password_resets WHERE email = ?", [email]);
-
-        // Insérer nouvel OTP
-        await db.query(
-            "INSERT INTO password_resets (email, role, otp, expires_at) VALUES (?, ?, ?, ?)",
-            [email, role, otp, expiresAt]
-        );
-
-        // Envoyer OTP par email
-        await sendOTP(email, otp);
-
-        res.json({
-            success: true,
-            message: "Code de verification envoye a votre email",
-            email: email // Pour afficher dans le formulaire suivant
-        });
+        res.json({ success: true, message: GENERIC_SENT, email });
 
     } catch (error) {
         console.error("Password reset request error:", error);
-        res.status(500).json({ 
-            success: false, 
-            message: "Erreur serveur" 
-        });
+        res.status(500).json({ success: false, message: "Erreur serveur" });
     }
 };
 
 // 2. Vérifier OTP
 const verifyOTP = async (req, res) => {
-    const { email, otp } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const otp = readOtp(req.body?.otp);
+
+    if (!email || !otp) {
+        return res.status(400).json({ success: false, message: "Email et code requis" });
+    }
 
     try {
-        const [resets] = await db.query(
-            "SELECT * FROM password_resets WHERE email = ? AND otp = ? AND expires_at > NOW()",
-            [email, otp]
-        );
-
-        if (resets.length === 0) {
-            return res.status(401).json({ 
-                success: false, 
-                message: "Code incorrect ou expiré" 
-            });
+        const reset = await findValidReset(email, otp);
+        if (!reset) {
+            return res.status(401).json({ success: false, message: "Code incorrect ou expiré" });
         }
 
-        res.json({
-            success: true,
-            message: "Code vérifié",
-            resetToken: Buffer.from(`${email}:${otp}`).toString('base64')
-        });
+        res.json({ success: true, message: "Code vérifié" });
 
     } catch (error) {
         console.error("OTP verification error:", error);
-        res.status(500).json({ 
-            success: false, 
-            message: "Erreur serveur" 
-        });
+        res.status(500).json({ success: false, message: "Erreur serveur" });
     }
 };
 
 // 3. Réinitialiser le mot de passe
 const resetPassword = async (req, res) => {
-    const { email, otp, newPassword, confirmPassword } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const otp = readOtp(req.body?.otp);
+    const newPassword = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+    const confirmPassword = typeof req.body?.confirmPassword === "string" ? req.body.confirmPassword : "";
+
+    if (!email || !otp || !newPassword) {
+        return res.status(400).json({ success: false, message: "Champs obligatoires manquants" });
+    }
+
+    if (newPassword !== confirmPassword) {
+        return res.status(400).json({ success: false, message: "Les mots de passe ne correspondent pas" });
+    }
+
+    if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > 128) {
+        return res.status(400).json({
+            success: false,
+            message: `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères`
+        });
+    }
 
     try {
-        // Vérifications basiques
-        if (newPassword !== confirmPassword) {
-            return res.status(400).json({ 
-                success: false, 
-                message: "Les mots de passe ne correspondent pas" 
-            });
+        const reset = await findValidReset(email, otp);
+        if (!reset) {
+            return res.status(401).json({ success: false, message: "Code incorrect ou expiré" });
         }
 
-        if (newPassword.length < 6) {
-            return res.status(400).json({ 
-                success: false, 
-                message: "Le mot de passe doit contenir au moins 6 caractères" 
-            });
+        const config = getRoleConfig(reset.role);
+        if (!config) {
+            return res.status(400).json({ success: false, message: "Compte invalide" });
         }
 
-        // Vérifier OTP
-        const [resets] = await db.query(
-            "SELECT * FROM password_resets WHERE email = ? AND otp = ? AND expires_at > NOW()",
-            [email, otp]
-        );
-
-        if (resets.length === 0) {
-            return res.status(401).json({ 
-                success: false, 
-                message: "Code incorrect ou expiré" 
-            });
-        }
-
-        const role = resets[0].role;
-        const table = role === 'administrateur' ? 'administrateur' : role;
-
-        // Hasher le nouveau mot de passe
         const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await db.query(`UPDATE ${config.table} SET mot_de_passe = ? WHERE email = ?`, [hashedPassword, email]);
 
-        // Mettre à jour le mot de passe
-        await db.query(
-            `UPDATE ${table} SET mot_de_passe = ? WHERE email = ?`,
-            [hashedPassword, email]
-        );
-
-        // Supprimer l'OTP
-        await db.query(
-            "DELETE FROM password_resets WHERE email = ? AND role = ?",
-            [email, role]
-        );
+        // Le code ne peut servir qu'une fois
+        await db.query("DELETE FROM password_resets WHERE email = ?", [email]);
 
         res.json({
             success: true,
             message: "Mot de passe réinitialisé avec succès",
-            redirect: "/views/Login/index.html"
+            redirect: "/Login/index.html"
         });
 
     } catch (error) {
         console.error("Password reset error:", error);
-        res.status(500).json({ 
-            success: false, 
-            message: "Erreur serveur" 
-        });
+        res.status(500).json({ success: false, message: "Erreur serveur" });
     }
 };
 

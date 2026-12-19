@@ -1,3 +1,43 @@
+// ── Protection des pages ──────────────────────────────────────────────────
+// Redirige vers la connexion si l'utilisateur n'est pas connecté ou n'a pas le bon rôle.
+// (La vraie sécurité est côté serveur ; ceci évite d'afficher des pages vides.)
+(function guardPage() {
+    const LOGIN_PAGE = '/Login/index.html';
+    const rolesByFolder = { admin: 'administrateur', profs: 'professeur', etudiants: 'etudiant' };
+    const folder = (window.location.pathname.split('/').filter(Boolean)[0] || '').toLowerCase();
+    const requiredRole = rolesByFolder[folder];
+    if (!requiredRole) return;
+
+    const token = localStorage.getItem('token');
+    let user = null;
+    try { user = JSON.parse(localStorage.getItem('user') || 'null'); } catch (_) { user = null; }
+
+    let expired = true;
+    if (token) {
+        try {
+            const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+            expired = !payload.exp || payload.exp * 1000 < Date.now();
+        } catch (_) { expired = true; }
+    }
+
+    if (!token || expired || !user || user.role !== requiredRole) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.replace(LOGIN_PAGE);
+    }
+})();
+
+// ── Échappement HTML (à utiliser avant d'insérer des données dans innerHTML) ──
+function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // ── Toast Notification System ─────────────────────────────────────────────
 function showToast(message, type = 'error') {
     // Create container if it doesn't exist
@@ -14,10 +54,10 @@ function showToast(message, type = 'error') {
     }
 
     const colors = {
-        error: { bg: '#fef2f2', border: '#fecaca', text: '#dc2626', icon: '✕' },
-        success: { bg: '#f0fdf4', border: '#bbf7d0', text: '#16a34a', icon: '✓' },
-        info: { bg: '#eff6ff', border: '#bfdbfe', text: '#2563eb', icon: 'ℹ' },
-        warning: { bg: '#fffbeb', border: '#fde68a', text: '#d97706', icon: '⚠' },
+        error: { bg: '#fef2f2', border: '#fecaca', text: '#dc2626', icon: '<svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>' },
+        success: { bg: '#f0fdf4', border: '#bbf7d0', text: '#16a34a', icon: '<svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' },
+        info: { bg: '#eff6ff', border: '#bfdbfe', text: '#2563eb', icon: '<svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>' },
+        warning: { bg: '#fffbeb', border: '#fde68a', text: '#d97706', icon: '<svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>' },
     };
     const c = colors[type] || colors.error;
 
@@ -62,16 +102,32 @@ function dismissToast(toast) {
     setTimeout(() => toast.remove(), 300);
 }
 
+// ── fetch() avec le token d'authentification ──────────────────────────────
+function authFetch(url, options = {}) {
+    const token = localStorage.getItem('token');
+    const headers = { ...(options.headers || {}) };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    return fetch(url, { ...options, headers }).then((response) => {
+        if (response.status === 401 && token) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.replace('/Login/index.html');
+        }
+        return response;
+    });
+}
+
 // ── API Client ─────────────────────────────────────────────────────────────
 const API = {
-    base: 'http://localhost:4000',
+    // Adresse relative : fonctionne en local comme en production
+    base: '',
 
     request: async (endpoint, options = {}) => {
         const url = `${API.base}${endpoint}`;
         const token = localStorage.getItem('token');
         const headers = {
             'Content-Type': 'application/json',
-            'Authorization': token ? `Bearer ${token}` : '',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
             ...options.headers
         };
 
@@ -89,6 +145,13 @@ const API = {
                 result = JSON.parse(text);
             } catch (e) {
                 throw new Error("Erreur lors de la réception des données.");
+            }
+
+            // Session expirée : retour à la connexion
+            if (response.status === 401 && token && !endpoint.startsWith('/auth/') && !endpoint.startsWith('/password/')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.replace('/Login/index.html');
             }
 
             if (!response.ok) {

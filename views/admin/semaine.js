@@ -13,8 +13,8 @@ async function fetchWeeks() {
         const tbody = document.querySelector("#weeksTable tbody");
         tbody.innerHTML = "";
 
-        // Sort by numSemaine descending
-        const sorted = res.data.sort((a, b) => b.numSemaine - a.numSemaine);
+        // Plus récentes en premier (le numéro peut revenir chaque année)
+        const sorted = res.data.sort((a, b) => String(b.date_debut).localeCompare(String(a.date_debut)));
 
         sorted.forEach(w => {
             const tr = document.createElement("tr");

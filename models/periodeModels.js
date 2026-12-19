@@ -1,8 +1,9 @@
 const db = require('../config/db');
+const { assertNotScheduled } = require('../services/usage');
 
 const Periode = {
     getAll: async () => {
-        const [rows] = await db.query('SELECT * FROM periode');
+        const [rows] = await db.query('SELECT * FROM periode ORDER BY heure_debut');
         return rows;
     },
 
@@ -19,8 +20,11 @@ const Periode = {
     },
 
     delete: async (id) => {
-        const [result] = await db.query('DELETE FROM periode WHERE id_periode=?', [id]);
-        return result;
+        return db.withTransaction(async (conn) => {
+            await assertNotScheduled(conn, 'id_periode', id, 'cette période');
+            const [result] = await conn.query('DELETE FROM periode WHERE id_periode = ?', [id]);
+            return result;
+        });
     }
 };
 

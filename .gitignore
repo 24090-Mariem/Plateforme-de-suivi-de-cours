@@ -2,10 +2,10 @@
 .env
 .env.local
 .env.*.local
+!.env.example
 
 # Node modules
 node_modules/
-package-lock.json
 yarn.lock
 
 # IDE
@@ -39,6 +39,7 @@ build/
 # Database backups
 *.sql
 *.dump
+!database/schema.sql
 
 # OS
 Thumbs.db
